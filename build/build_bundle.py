@@ -149,7 +149,8 @@ def main():
                   f"(bundle: false nel registro)")   
     
     print(f"[bundle] {len(comuni)} comuni · anno {args.anno} · radice {RADICE}")
-    copia_medie(G)
+    # medie_nazionali.json non si copia piu' (11/12/2026): servivano al
+    # pannello della fiducia, tolto col ritiro delle AVQ dal file pubblico.
     print()
 
     esiti = []

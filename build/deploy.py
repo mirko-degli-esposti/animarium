@@ -144,13 +144,6 @@ def main():
     shutil.copytree(bundle, os.path.join(out, "bundle"),
                     ignore=shutil.ignore_patterns("*.tar.gz"))
 
-    # medie_nazionali.json arriva da build_bundle; se manca, il pannello non mostra le tacche di riferimento e lo
-    # dichiara invece di tacere.
-    if not os.path.exists(os.path.join(out, "bundle", "medie_nazionali.json")):
-        print("[avviso] manca bundle/medie_nazionali.json: le tacche delle "
-              "medie nazionali non compariranno")
-        print("         lo copia build_bundle.py da "
-              "$GSP_ROOT/fonti/derivati/ (default ~/progetti/gsp)")
     # Il preprint sta accanto a index.html. Il link nel pannello e' relativo
     # (href="preprint.pdf"), quindi dalla pagina inglese viene cercato in
     # en/: duplicare 380 KB e' piu' semplice che gestire due href diversi.

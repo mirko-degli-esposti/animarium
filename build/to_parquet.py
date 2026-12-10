@@ -184,6 +184,12 @@ def main():
     ap.add_argument("--no-encodings", action="store_true",
                     help="niente DELTA_BINARY_PACKED / BYTE_STREAM_SPLIT")
     ap.add_argument("--no-avq-num", action="store_true")
+    ap.add_argument("--con-avq", action="store_true",
+                    help="tiene le AVQ e donor_id anche in regime pubblico. "
+                         "Dall'11/12/2026 il file pubblico NON le contiene: "
+                         "sono variabili di salute e fiducia affiancate a "
+                         "profili che in sezione sono quasi sempre unici. "
+                         "Il file con le AVQ non va pubblicato.")
     ap.add_argument("--no-reorder", action="store_true",
                     help="mantieni l'ordine di colonne del CSV")
     ap.add_argument("--drop-avq-raw", action="store_true",
@@ -326,6 +332,16 @@ def main():
         # etichetta. `uid` e' la chiave onomastica: non serve al viewer.
         fuori = [c for c in ("via", "civico", "indirizzo_fonte",
                              "quartiere", "uid") if c in p.columns]
+        # Anello 2 fuori dal file pubblico (11/12/2026). Le AVQ sono il solo
+        # pezzo del record che viene da un rispondente vero, e portano
+        # salute, cronicita', BMI, fumo. In sezione l'82% dei profili
+        # demografici e' unico (note/misure/unicita_profili.py): la scheda
+        # affiancava un dato sanitario a un profilo riconoscibile. Default e
+        # non opzione, come le coordinate: tenerle e' un ATTO (--con-avq).
+        if not args.con_avq:
+            fuori += [c for c in p.columns
+                      if c in AVQ or c == "donor_id"
+                      or (c.endswith("_num") and c[:-4] in AVQ)]
         if fuori:
             p = p.drop(columns=fuori)
             print(f"[pubblico] rimosse {len(fuori)} colonne: "
