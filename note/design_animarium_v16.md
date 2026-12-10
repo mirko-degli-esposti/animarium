@@ -1275,3 +1275,75 @@ visitatore, per una ragione che non dipende da noi e su cui non
 possiamo intervenire. La sostituzione progettata — un estratto PMTiles
 servito dalla stessa origine del bundle (v1.1, `nota_pmtiles_v0.1`) —
 non ha questo modo di fallire.
+
+
+### Ritiro dell'AVQ dal rilascio pubblico (11 dicembre 2026)
+
+Il bundle pubblico e il pannello non portano piu' le variabili AVQ
+(anello 2: salute, fiducia, ambiente) ne' `donor_id`. La pipeline le
+produce ancora; non escono piu' in regime pubblico.
+
+**Perche'.** Le AVQ sono il solo pezzo del record copiato da un
+rispondente vero, e comprendono salute percepita, cronicita', BMI, fumo.
+La scheda le affiancava a sezione, eta' in anni, sesso, stato civile,
+titolo, condizione e cittadinanza. La misura
+(`note/misure/unicita_profili.py`, risultati in
+`unicita_profili_20261211.txt`): dentro la sezione e' unico l'82% degli
+individui sulla scheda intera, e ogni sezione ne contiene almeno uno. Il
+dato sanitario e' casuale rispetto al residente, ma un'informazione
+riferibile a una persona non deve essere vera per essere un dato
+personale. «NON ESISTE» e la coordinata ridisegnata attenuano, non
+eliminano.
+
+**Una soglia sulla dimensione della sezione non bastava**: l'unicita' e'
+al 99% nelle sezioni fino a 20 abitanti e ancora al 65% sopra i 500.
+
+**Cosa e' cambiato.**
+- `to_parquet.py`: in regime pubblico toglie le AVQ e `donor_id`.
+  Tenerle e' un atto (`--con-avq`), come per le coordinate esatte.
+- pannello (v8): via il pannello della fiducia, la sezione AVQ della
+  scheda, la frase sulla fiducia nel governo comunale, l'indicatore
+  `n/n_eff` dell'atlante. La classe D, che voleva dire «donato
+  dall'indagine AVQ», ora dice «senza informazione sub-comunale»: resta
+  per `paese` e `area` a tier 0.
+- `medie_nazionali.json` non si copia piu' nel bundle.
+- Verifica: 332 comuni, 4.699.241 individui, le colonne rimaste sono
+  identiche bit a bit a quelle del bundle precedente. Il bundle passa da
+  113 a 57 MB.
+
+**Cosa NON e' cambiato, e resta aperto.**
+- Il deposito Zenodo v2.1 (`10.5281/zenodo.24438118`) contiene le AVQ.
+- In `gsp` il regime `pubblico` elenca ancora `donor_id` e non toglie le
+  AVQ: la rimozione avviene qui. Chi esporta dalla pipeline le ottiene.
+- Le vecchie pubblicazioni su Cloudflare Pages restano raggiungibili ai
+  loro indirizzi `*.pages.dev` finche' non si cancellano dal pannello.
+- `background` e `origine_genitori` sono nel file dei comuni articolati
+  (K9C) e nella scheda. Non sono dati dell'art. 9 in senso stretto, ma
+  sono vicini all'origine etnica.
+
+**Sull'anello 1 nei comuni piccoli.** Tolte le AVQ, cio' che resta di
+vero nel record e' gia' pubblicato da ISTAT (C1: sesso × eta' × stato
+civile per comune; i conteggi di sezione), e il resto e' estratto a
+caso. A livello di comune il profilo C1 e' unico per il 17,8% degli
+individui sotto i 1.000 abitanti (21 comuni; il piu' piccolo ne ha 72) e
+per lo 0,5% nel complesso. ISTAT diffonde i dati censuari anche sotto le
+tre unita' per una norma che riguarda ISTAT (l. 205/2017, art. 1, c.
+232, lett. c): la nota metodologica dei dati per sezione non dichiara
+alcun trattamento di riservatezza. Quella copertura non passa a chi
+riusa i dati; e' la domanda da portare al DPO di Ateneo.
+
+
+### Nessuna risorsa da terzi (11 dicembre 2026)
+
+DuckDB-WASM arrivava da cdn.jsdelivr.net: ogni visitatore contattava un
+terzo che ne vedeva l'IP, senza avviso. Ora e' servito dal sito
+(`build/vendor_duckdb.py`, `<sito>/duckdb/`). I due `.wasm` pesano 36 e
+41 MB contro il limite di 25 MiB di Pages: viaggiano gzippati (7 e 8 MB)
+e il pannello li decomprime con `DecompressionStream`. Verificato sul
+sito pubblicato con un browser a cui era raggiungibile solo
+animarium.it. Resta esterno, e spento finche' non lo si accende, il
+fondo OpenStreetMap.
+
+Il sito non ha cookie, statistiche, moduli ne' storage. L'informativa
+privacy e' scritta in due lingue ma non pubblicata: mancano titolare e
+contatto, e `deploy.py` la trattiene finche' ha i segnaposto.

@@ -1,0 +1,51 @@
+Unicita' dei profili demografici nel bundle pubblico — 11 dicembre 2026
+=====================================================================
+
+Bundle v2.1 com'era online prima del ritiro delle AVQ: 332 comuni, 43.495
+sezioni, 4.699.241 individui. Le colonne demografiche non sono cambiate col
+ritiro, quindi i numeri valgono anche per il bundle attuale.
+
+Attenzione alla lettura: si conta l'unicita' fra i SINTETICI. Un profilo unico
+corrisponde a un residente reale solo per gli attributi che la fonte vincola a
+quel livello (in sezione: sesso x classe d'eta'; nel comune: C1, sesso x eta'
+in anni x stato civile). L'eta' in anni dentro la sezione e' estratta.
+
+
+1. Dentro la sezione   (unicita_profili.py)
+-------------------------------------------
+Sezioni: mediana 48 abitanti; <10 abitanti 7.724 (17,8%); <20 12.785 (29,4%);
+<50 22.125 (50,9%); <100 30.164 (69,4%).
+
+profilo                                    individui unici     sezioni con almeno uno
+sesso + classe quinquennale                  254.606  (5,4%)    37.805  (86,9%)
+sesso + eta' in anni                       1.455.668 (31,0%)    43.481 (100,0%)
+ + stato civile                            2.169.036 (46,2%)    43.488 (100,0%)
+ + cittadinanza                            2.517.729 (53,6%)    43.488 (100,0%)
+ + istruzione + condizione (scheda intera) 3.847.105 (81,9%)    43.494 (100,0%)
+sesso + paese, solo stranieri                198.998  (4,2%)    28.890  (66,4%)
+
+Quota di unici per dimensione della sezione:
+abitanti      individui    sesso+eta' in anni    scheda intera
+<=20            116.398          92,3%               99,0%
+21-50           310.669          80,1%               97,3%
+51-100          574.544          64,1%               94,6%
+101-200         903.002          43,7%               90,3%
+201-500       1.600.933          18,1%               80,9%
+>500          1.193.695           3,9%               65,0%
+
+
+2. Dentro il comune   (unicita_profili_comune.py)
+-------------------------------------------------
+Comuni: minimo 72 abitanti (033047), poi 123 (033015), 364 (099021),
+430 (033030); <500 abitanti 4; <1.000 21; <2.000 51; <5.000 135.
+
+                           C1: sesso + eta' in anni      C1 + cittadinanza +
+                               + stato civile            istruzione + condizione
+abitanti   comuni  individui     unici    quota           unici    quota
+<1.000        21      14.173     2.523    17,8%           9.038    63,8%
+1-2 mila      30      44.496     3.204     7,2%          21.736    48,8%
+2-5 mila      84     281.615     7.308     2,6%          93.686    33,3%
+5-15 mila    139   1.228.861     9.883     0,8%         246.816    20,1%
+15-50 mila    44   1.035.372     2.241     0,2%         115.636    11,2%
+>50 mila      14   2.094.724       337     0,0%          58.992     2,8%
+totale       332   4.699.241    25.496     0,5%         545.904    11,6%
