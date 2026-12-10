@@ -97,9 +97,48 @@ effetto della disposizione fisica del file.</p>
 <div id="nota"></div>
 
 <script type="module">
-// Se l'import fallisce con 404, sostituisci la versione con una presente su
-// https://www.npmjs.com/package/@duckdb/duckdb-wasm
-const DUCKDB = "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/+esm";
+/* DuckDB-WASM sta accanto alla pagina, non su un CDN (11/12/2026): il
+   visitatore non contatta nessun terzo. La cartella la prepara
+   build/vendor_duckdb.py e la copia deploy.py; da /en/ e' un livello sopra,
+   in sviluppo (pagina servita da build/) e' in ../vendor/duckdb.
+   Stesso codice del pannello: lo smoke test deve misurare cio' che il sito serve. Come per
+   il bundle, su Cloudflare Pages un percorso inesistente risponde
+   index.html con stato 200: si accetta solo se e' davvero JavaScript. */
+async function trovaDuckDB() {
+  for (const r of ["duckdb", "../duckdb", "../vendor/duckdb"]) {
+    try {
+      const h = await fetch(`${r}/duckdb.mjs`, { method: "HEAD" });
+      if (h.ok && /javascript/.test(h.headers.get("content-type") || ""))
+        return new URL(r + "/", location.href).href;
+    } catch (e) {}
+  }
+  throw new Error("cartella duckdb/ non trovata: esegui build/vendor_duckdb.py");
+}
+/* I .wasm pesano 36-41 MB e Pages rifiuta i file oltre 25 MiB: viaggiano
+   gzippati (7-8 MB) e si decomprimono qui. Se un server li consegnasse gia'
+   decompressi, i primi due byte non sarebbero 1f 8b e si usano cosi'. */
+async function avviaDuckDB() {
+  const dir = await trovaDuckDB();
+  const duckdb = await import(dir + "duckdb.mjs");
+  const b = await duckdb.selectBundle({
+    mvp: { mainModule: dir + "duckdb-mvp.wasm.gz",
+           mainWorker: dir + "duckdb-browser-mvp.worker.js" },
+    eh:  { mainModule: dir + "duckdb-eh.wasm.gz",
+           mainWorker: dir + "duckdb-browser-eh.worker.js" } });
+  const r = await fetch(b.mainModule);
+  if (!r.ok) throw new Error(`${b.mainModule}: ${r.status}`);
+  let buf = await r.arrayBuffer();
+  const t = new Uint8Array(buf, 0, 2);
+  if (t[0] === 0x1f && t[1] === 0x8b)
+    buf = await new Response(new Blob([buf]).stream()
+      .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const u = URL.createObjectURL(new Blob([buf], { type: "application/wasm" }));
+  const w = new Worker(b.mainWorker);
+  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), w);
+  await db.instantiate(u, null);
+  URL.revokeObjectURL(u);
+  return { duckdb, db, worker: w };
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -255,16 +294,7 @@ async function smonta() {
 }
 
 async function crea(abs) {
-  const duckdb = await import(DUCKDB);
-  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const wurl = URL.createObjectURL(new Blob(
-    ['importScripts("' + bundle.mainWorker + '");'],
-    { type: "text/javascript" }
-  ));
-  const worker = new Worker(wurl);
-  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), worker);
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  URL.revokeObjectURL(wurl);
+  const { duckdb, db, worker } = await avviaDuckDB();
   const conn = await db.connect();
   await db.registerFileURL(
     "pop.parquet", abs, duckdb.DuckDBDataProtocol.HTTP, false);
@@ -374,7 +404,7 @@ async function main() {
     "Inizializzazione: <b>" + (tInit / 1000).toFixed(2) + " s</b>" +
     (isolato ? " (l'ultima delle " + lista.length + ")" : "") + ". " +
     "Il peso del modulo si legge nel pannello di rete filtrando su " +
-    "<code>jsdelivr</code>.<br><br>" +
+    "<code>duckdb/</code>.<br><br>" +
     "<b>I byte, e il confronto con le attese, stanno nel terminale di " +
     "<code>serve_range.py</code></b>: le richieste partono dal worker e " +
     "non compaiono nel Resource Timing di questa pagina.<br><br>" +

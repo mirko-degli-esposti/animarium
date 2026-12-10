@@ -1,5 +1,7 @@
 # dati generati: ricostruibili con to_parquet.py
 bundle/
+# DuckDB-WASM: ricostruibile con build/vendor_duckdb.py
+vendor/
 deploy/
 
 # uscite dei diagnostici

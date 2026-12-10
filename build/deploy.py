@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import re
 import subprocess
 import sys
 
@@ -81,6 +82,41 @@ def esegui(cmd, cwd):
         print(p.stderr, file=sys.stderr)
         sys.exit(f"errore: {' '.join(cmd)}")
     return p.stdout.strip()
+
+
+PRIVACY = [("build/privacy.html", "privacy.html"),
+           ("build/privacy_en.html", os.path.join("en", "privacy.html"))]
+BLOCCO_PRIVACY = re.compile(r"<!-- @privacy.*?<!-- /@privacy -->\n", re.S)
+
+
+def informativa_pronta():
+    """L'informativa si pubblica solo quando e' compilata: finche' una delle
+    due lingue ha un segnaposto [[...]] (titolare, contatto) non viaggia, e
+    con lei non viaggia il link dal pannello."""
+    for src, _ in PRIVACY:
+        if not os.path.exists(src):
+            print(f"[avviso] manca {src}: informativa privacy NON pubblicata")
+            return False
+        vuoti = sorted(set(re.findall(r"\[\[[A-Z_]+\]\]",
+                                      open(src, encoding="utf-8").read())))
+        if vuoti:
+            print(f"[avviso] {src} ha ancora {', '.join(vuoti)}: "
+                  f"informativa privacy NON pubblicata")
+            return False
+    return True
+
+
+def applica_privacy(out, pronta):
+    for nome in ("index.html", os.path.join("en", "index.html")):
+        p = os.path.join(out, nome)
+        s = open(p, encoding="utf-8").read()
+        assert len(BLOCCO_PRIVACY.findall(s)) == 1, f"blocco @privacy in {nome}"
+        if not pronta:
+            s = BLOCCO_PRIVACY.sub("", s)
+            open(p, "w", encoding="utf-8").write(s)
+    if pronta:
+        for src, dst in PRIVACY:
+            shutil.copy(src, os.path.join(out, dst))
 
 
 def genera_en(out):
@@ -130,12 +166,14 @@ def main():
     os.makedirs(out)
 
     shutil.copy("build/pannello_marginali.html", os.path.join(out, "index.html"))
+    privacy = informativa_pronta()
     # versione inglese per i referee: stesso sorgente, dizionario build/i18n/en.json
     _, mancanti, _ = i18n_check.verifica()
     if mancanti:
         print(f"[avviso] {len(mancanti)} stringhe senza traduzione: nel sito inglese "
               f"compaiono in italiano (build/i18n/pending_en.json)")
     genera_en(out)
+    applica_privacy(out, privacy)
     if os.path.exists("build/smoke_duckdb.html"):
         shutil.copy("build/smoke_duckdb.html", os.path.join(out, "smoke.html"))
     # il tarball del dataset (>25 MiB) e' materiale d'archivio, non di viewer:
@@ -144,6 +182,12 @@ def main():
     shutil.copytree(bundle, os.path.join(out, "bundle"),
                     ignore=shutil.ignore_patterns("*.tar.gz"))
 
+    # DuckDB-WASM servito dal sito stesso, non da un CDN: il visitatore non
+    # contatta terzi. La cartella la prepara build/vendor_duckdb.py.
+    import vendor_duckdb
+    if not vendor_duckdb.completo():
+        sys.exit("errore: manca vendor/duckdb. Esegui build/vendor_duckdb.py")
+    shutil.copytree(vendor_duckdb.OUT, os.path.join(out, "duckdb"))
     # Il preprint sta accanto a index.html. Il link nel pannello e' relativo
     # (href="preprint.pdf"), quindi dalla pagina inglese viene cercato in
     # en/: duplicare 380 KB e' piu' semplice che gestire due href diversi.
