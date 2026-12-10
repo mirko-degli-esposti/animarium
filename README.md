@@ -25,7 +25,7 @@ variables** (ring 2: health, trust, environment) and no `donor_id`. They are
 the only part of a record copied from a real survey respondent, and they
 stood next to demographic profiles that are almost always unique within a
 census section (82% of individuals; `note/misure/unicita_profili_20261211.txt`).
-The pipeline still produces them; the public regime no longer exports them.
+The pipeline still produces them; GSP's public regime no longer exports them.
 The Zenodo deposit v2.1 predates the change and still contains them. See the
 design note, section «Ritiro dell'AVQ».
 
@@ -71,9 +71,10 @@ failure. The scripts remain usable one by one.
 The **public regime** is applied in `to_parquet.py` through
 `gsp.individui.esporta_pubblico`, the single point where regimes are
 enforced: no name, no street or civic number, coordinates randomised within
-the census section. On top of that, `to_parquet.py` itself drops every AVQ
-column and `donor_id`; keeping them takes an explicit `--con-avq`, and that
-file must not be published. What leaves the machine is what you see online.
+the census section, no AVQ vector and no `donor_id`. `to_parquet.py` only
+checks that the AVQ columns are gone and stops if they are not; keeping them
+takes an explicit `--con-avq`, and that file must not be published. What
+leaves the machine is what you see online.
 
 **C. You are running experiments with GSP's `gsp.banco`** (the lab: isolated
 runs with knobs, under `~/progetti/laboratorio`). `python -m gsp.banco bundle

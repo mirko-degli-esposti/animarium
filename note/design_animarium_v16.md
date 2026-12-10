@@ -1299,8 +1299,10 @@ eliminano.
 al 99% nelle sezioni fino a 20 abitanti e ancora al 65% sopra i 500.
 
 **Cosa e' cambiato.**
-- `to_parquet.py`: in regime pubblico toglie le AVQ e `donor_id`.
-  Tenerle e' un atto (`--con-avq`), come per le coordinate esatte.
+- la regola sta in `gsp.individui.REGIMI["pubblico"]` (per qualche ora,
+  l'11/12, e' stata solo in `to_parquet.py`: due punti, quindi sanata).
+  `to_parquet.py` ora VERIFICA che le AVQ non ci siano e si ferma se le
+  trova. Tenerle e' un atto (`--con-avq`), come per le coordinate esatte.
 - pannello (v8): via il pannello della fiducia, la sezione AVQ della
   scheda, la frase sulla fiducia nel governo comunale, l'indicatore
   `n/n_eff` dell'atlante. La classe D, che voleva dire «donato
@@ -1313,8 +1315,6 @@ al 99% nelle sezioni fino a 20 abitanti e ancora al 65% sopra i 500.
 
 **Cosa NON e' cambiato, e resta aperto.**
 - Il deposito Zenodo v2.1 (`10.5281/zenodo.24438118`) contiene le AVQ.
-- In `gsp` il regime `pubblico` elenca ancora `donor_id` e non toglie le
-  AVQ: la rimozione avviene qui. Chi esporta dalla pipeline le ottiene.
 - Le vecchie pubblicazioni su Cloudflare Pages restano raggiungibili ai
   loro indirizzi `*.pages.dev` finche' non si cancellano dal pannello.
 - `background` e `origine_genitori` sono nel file dei comuni articolati

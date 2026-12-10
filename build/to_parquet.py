@@ -185,11 +185,11 @@ def main():
                     help="niente DELTA_BINARY_PACKED / BYTE_STREAM_SPLIT")
     ap.add_argument("--no-avq-num", action="store_true")
     ap.add_argument("--con-avq", action="store_true",
-                    help="tiene le AVQ e donor_id anche in regime pubblico. "
-                         "Dall'11/12/2026 il file pubblico NON le contiene: "
-                         "sono variabili di salute e fiducia affiancate a "
-                         "profili che in sezione sono quasi sempre unici. "
-                         "Il file con le AVQ non va pubblicato.")
+                    help="chiede a gsp.individui di tenere le AVQ e "
+                         "donor_id. Dall'11/12/2026 il regime pubblico NON "
+                         "le contiene: sono variabili di salute e fiducia "
+                         "affiancate a profili che in sezione sono quasi "
+                         "sempre unici. Il file con le AVQ non va pubblicato.")
     ap.add_argument("--no-reorder", action="store_true",
                     help="mantieni l'ordine di colonne del CSV")
     ap.add_argument("--drop-avq-raw", action="store_true",
@@ -237,7 +237,8 @@ def main():
         p = I.esporta_pubblico(comune=args.comune, anno=int(args.anno),
                                con_nuclei=not args.senza_nuclei,
                                pop_file=args.pop_file,
-                               nuclei_dir=args.nuclei_dir)
+                               nuclei_dir=args.nuclei_dir,
+                               con_avq=args.con_avq)
         for c in STRINGHE + AVQ:
             if c in p.columns:
                 p[c] = p[c].astype("string")
@@ -270,21 +271,24 @@ def main():
         # adulti ma il 90% dei minori ha 19-21 variabili mancanti e si
         # distingue su due o tre valori (riferimento §13.3). Ripiego solo per
         # le popolazioni generate prima del 2/8/2026.
-        if "donor_id" in p.columns:
+        if not presenti and "donor_id" not in p.columns:
+            chiave_don = None          # regime pubblico: niente AVQ, niente donatore
+        elif "donor_id" in p.columns:
             chiave_don, fonte = p["donor_id"], "colonna scritta a monte"
         else:
             chiave_don = p[presenti].fillna("~").agg("|".join, axis=1)
             fonte = "firma AVQ (collide sui minori)"
-        codici, _ = pd.factorize(chiave_don)
-        n_don = int(codici.max()) + 1
-        assert n_don < 2_000_000_000, f"troppi donatori per int32: {n_don}"
-        p["donor_id"] = codici.astype("int32")
-        m = p["donor_id"].value_counts().to_numpy(dtype="float64")
-        print(f"[info] donor_id: {p['donor_id'].nunique():,} distinti · "
-              f"da {fonte} · riuso medio {m.mean():.1f} · "
-              f"n_eff di Kish {m.sum() ** 2 / (m ** 2).sum():,.0f}"
-              .replace(",", "."))
-        
+        if chiave_don is not None:
+            codici, _ = pd.factorize(chiave_don)
+            n_don = int(codici.max()) + 1
+            assert n_don < 2_000_000_000, f"troppi donatori per int32: {n_don}"
+            p["donor_id"] = codici.astype("int32")
+            m = p["donor_id"].value_counts().to_numpy(dtype="float64")
+            print(f"[info] donor_id: {p['donor_id'].nunique():,} distinti · "
+                  f"da {fonte} · riuso medio {m.mean():.1f} · "
+                  f"n_eff di Kish {m.sum() ** 2 / (m ** 2).sum():,.0f}"
+                  .replace(",", "."))
+
 
         if args.drop_avq_raw:
             p = p.drop(columns=presenti)
@@ -332,16 +336,19 @@ def main():
         # etichetta. `uid` e' la chiave onomastica: non serve al viewer.
         fuori = [c for c in ("via", "civico", "indirizzo_fonte",
                              "quartiere", "uid") if c in p.columns]
-        # Anello 2 fuori dal file pubblico (11/12/2026). Le AVQ sono il solo
-        # pezzo del record che viene da un rispondente vero, e portano
-        # salute, cronicita', BMI, fumo. In sezione l'82% dei profili
-        # demografici e' unico (note/misure/unicita_profili.py): la scheda
-        # affiancava un dato sanitario a un profilo riconoscibile. Default e
-        # non opzione, come le coordinate: tenerle e' un ATTO (--con-avq).
+        # Anello 2 fuori dal file pubblico (11/12/2026). La REGOLA sta in
+        # gsp.individui.REGIMI["pubblico"], non qui: qui si VERIFICA soltanto
+        # che sia stata applicata, perche' una regola in due punti prima o
+        # poi vale in uno solo. Se questo controllo scatta, il gsp installato
+        # e' anteriore al ritiro delle AVQ e il file non va prodotto.
         if not args.con_avq:
-            fuori += [c for c in p.columns
-                      if c in AVQ or c == "donor_id"
-                      or (c.endswith("_num") and c[:-4] in AVQ)]
+            rimaste = [c for c in p.columns
+                       if c in AVQ or c == "donor_id"
+                       or (c.endswith("_num") and c[:-4] in AVQ)]
+            if rimaste:
+                sys.exit("errore: il regime pubblico di gsp.individui ha "
+                         f"restituito colonne AVQ ({', '.join(rimaste[:4])}"
+                         "…). Aggiorna gsp: il file pubblico non le contiene.")
         if fuori:
             p = p.drop(columns=fuori)
             print(f"[pubblico] rimosse {len(fuori)} colonne: "
